@@ -874,3 +874,613 @@ VALUES
 ('db_version', '1', datetime('now')),
 ('last_sync_at', NULL, NULL),
 ('current_project_id', NULL, NULL);
+
+-- =========================================================
+-- 9. LICITACIONES
+-- =========================================================
+
+CREATE TABLE IF NOT EXISTS conf_moneda (
+    codMoneda INTEGER PRIMARY KEY,
+    desMoneda TEXT,
+    desSimbolo TEXT,
+    desCodigo TEXT,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS lic_tipo_documento (
+    codTipoDocumento INTEGER PRIMARY KEY,
+    desTipoDocumento TEXT NOT NULL,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS conf_videos (
+    codVideo INTEGER PRIMARY KEY,
+    codModulo INTEGER,
+    desModuloAbrev TEXT,
+    desCategoria TEXT,
+    desTitulo TEXT,
+    desDescripcion TEXT,
+    desYoutubeVideoId TEXT,
+    desYoutubeUrl TEXT,
+    desYoutubeEmbedUrl TEXT,
+    numOrden INTEGER DEFAULT 0,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS lic_tipo_cambio (
+    tipo TEXT NOT NULL,
+    codProyecto INTEGER NOT NULL DEFAULT 0,
+    payload_json TEXT NOT NULL,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (tipo, codProyecto)
+);
+
+CREATE TABLE IF NOT EXISTS lic_tipoetapa (
+    codTipoEtapa INTEGER PRIMARY KEY,
+    numOrdenDefault INTEGER NOT NULL,
+    desTipoEtapa TEXT NOT NULL,
+    desAbrev TEXT NOT NULL,
+    desDescripcion TEXT,
+    codEstado INTEGER DEFAULT 1,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (desAbrev)
+);
+
+CREATE TABLE IF NOT EXISTS lic_roles (
+    codRolLicitacion INTEGER PRIMARY KEY,
+    desRol TEXT NOT NULL,
+    desDescripcion TEXT,
+    desAbrev TEXT NOT NULL,
+    codEstado INTEGER DEFAULT 1,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS lic_categorias (
+    codCategoria INTEGER PRIMARY KEY,
+    desNombre TEXT NOT NULL,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS lic_categoriasxempresa (
+    codCategoriaxEmpresa INTEGER PRIMARY KEY,
+    codCategoria INTEGER,
+    cod_Empresa INTEGER NOT NULL,
+    desNombre TEXT NOT NULL,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codCategoria) REFERENCES lic_categorias(codCategoria) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS lic_postulanteshistorico (
+    codPostulanteHistorico INTEGER PRIMARY KEY,
+    desEmpresaPostulante TEXT NOT NULL,
+    desCorreoContacto TEXT NOT NULL,
+    desRepresentante TEXT,
+    numCelular TEXT,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    extra_json TEXT,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (desCorreoContacto)
+);
+
+CREATE TABLE IF NOT EXISTS lic_documentosrequeridos (
+    codDocumentoRequerido INTEGER PRIMARY KEY,
+    desNombre TEXT NOT NULL,
+    flgObligatorio INTEGER DEFAULT 0,
+    codEstado INTEGER DEFAULT 1,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS lic_fasespropuesta (
+    codFasePropuesta INTEGER PRIMARY KEY,
+    desFase TEXT NOT NULL,
+    numOrden INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS lic_controllicitacion (
+    codControlLicitacion INTEGER PRIMARY KEY,
+    codProyecto INTEGER NOT NULL,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    codUsuarioCreacion INTEGER,
+    dayFechaModificacion TEXT,
+    codUsuarioModificacion INTEGER,
+    control_extra_json TEXT,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codProyecto) REFERENCES projects_project(codProyecto) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lic_integrantes (
+    codProyecto INTEGER NOT NULL,
+    codProyIntegrante INTEGER NOT NULL,
+    codControlLicitacion INTEGER NOT NULL,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (codProyecto, codProyIntegrante, codControlLicitacion),
+    FOREIGN KEY (codControlLicitacion) REFERENCES lic_controllicitacion(codControlLicitacion) ON DELETE CASCADE,
+    FOREIGN KEY (codProyecto) REFERENCES projects_project(codProyecto) ON DELETE CASCADE,
+    FOREIGN KEY (codProyIntegrante) REFERENCES projects_member(codProyIntegrante) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lic_licitacion (
+    codLicitacion INTEGER PRIMARY KEY,
+    codControlLicitacion INTEGER NOT NULL,
+    codProyecto INTEGER NOT NULL,
+    desNombre TEXT NOT NULL,
+    desDescripcion TEXT,
+    mtoReferencial REAL DEFAULT 0,
+    codEstadoLicitacion INTEGER NOT NULL DEFAULT 1,
+    codMoneda INTEGER,
+    codCategoriaxEmpresa INTEGER,
+    dayFechaCierre TEXT,
+    codUsuarioCierre INTEGER,
+    desMotivoCierre TEXT,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    flgOcultarMetradoPropEco INTEGER NOT NULL DEFAULT 0,
+    licitacion_extra_json TEXT,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codControlLicitacion) REFERENCES lic_controllicitacion(codControlLicitacion) ON DELETE CASCADE,
+    FOREIGN KEY (codProyecto) REFERENCES projects_project(codProyecto) ON DELETE CASCADE,
+    FOREIGN KEY (codCategoriaxEmpresa) REFERENCES lic_categoriasxempresa(codCategoriaxEmpresa) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS lic_etapasxlicitacion (
+    codEtapaxLicitacion INTEGER PRIMARY KEY,
+    codLicitacion INTEGER NOT NULL,
+    codTipoEtapa INTEGER NOT NULL,
+    codEstadoEtapa INTEGER NOT NULL DEFAULT 1,
+    dayFechaInicio TEXT,
+    dayFechaCierre TEXT,
+    dayFechaInicioReal TEXT,
+    dayFechaCierreReal TEXT,
+    desMotivoCierre TEXT,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (codEtapaxLicitacion, codLicitacion, codTipoEtapa),
+    FOREIGN KEY (codLicitacion) REFERENCES lic_licitacion(codLicitacion) ON DELETE CASCADE,
+    FOREIGN KEY (codTipoEtapa) REFERENCES lic_tipoetapa(codTipoEtapa)
+);
+
+CREATE TABLE IF NOT EXISTS lic_fasespropuestaxlicitacion (
+    codFasePropuestaxLicitacion INTEGER PRIMARY KEY,
+    codFasePropuesta INTEGER,
+    codEtapaxLicitacion INTEGER,
+    desFase TEXT NOT NULL,
+    numOrden INTEGER,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codFasePropuesta) REFERENCES lic_fasespropuesta(codFasePropuesta) ON DELETE SET NULL,
+    FOREIGN KEY (codEtapaxLicitacion) REFERENCES lic_etapasxlicitacion(codEtapaxLicitacion) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS lic_documentos (
+    codDocumento INTEGER PRIMARY KEY,
+    codEtapaxLicitacion INTEGER,
+    codLicitacion INTEGER NOT NULL,
+    codTipoEtapa INTEGER,
+    codTipoDocumento INTEGER NOT NULL DEFAULT 1,
+    desTitulo TEXT NOT NULL,
+    desNombreArchivo TEXT,
+    desRutaArchivo TEXT,
+    desUrlExterno TEXT,
+    flgVisiblePostulantes INTEGER DEFAULT 1,
+    dayFechaPublicacion TEXT,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codLicitacion) REFERENCES lic_licitacion(codLicitacion) ON DELETE CASCADE,
+    FOREIGN KEY (codEtapaxLicitacion) REFERENCES lic_etapasxlicitacion(codEtapaxLicitacion) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS lic_postulantes (
+    codPostulante INTEGER PRIMARY KEY,
+    codLicitacion INTEGER NOT NULL,
+    codPostulanteHistorico INTEGER NOT NULL,
+    desEmpresaPostulante TEXT NOT NULL,
+    desCorreoContacto TEXT NOT NULL,
+    numCelular TEXT,
+    desRepresentante TEXT,
+    dayFechaInvitacion TEXT,
+    codEstadoPostulante INTEGER NOT NULL DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (codLicitacion, desCorreoContacto),
+    FOREIGN KEY (codLicitacion) REFERENCES lic_licitacion(codLicitacion) ON DELETE CASCADE,
+    FOREIGN KEY (codPostulanteHistorico) REFERENCES lic_postulanteshistorico(codPostulanteHistorico)
+);
+
+CREATE TABLE IF NOT EXISTS lic_consultas (
+    codConsulta INTEGER PRIMARY KEY,
+    codLicitacion INTEGER NOT NULL,
+    codPostulante INTEGER NOT NULL,
+    codEtapaxLicitacion INTEGER,
+    codEstadoConsulta INTEGER NOT NULL DEFAULT 1,
+    desConsulta TEXT NOT NULL,
+    desRespuesta TEXT,
+    dayFechaRespuesta TEXT,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codLicitacion) REFERENCES lic_licitacion(codLicitacion) ON DELETE CASCADE,
+    FOREIGN KEY (codPostulante) REFERENCES lic_postulantes(codPostulante) ON DELETE CASCADE,
+    FOREIGN KEY (codEtapaxLicitacion) REFERENCES lic_etapasxlicitacion(codEtapaxLicitacion) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS lic_consultasarchivos (
+    codConsultaArchivo INTEGER PRIMARY KEY,
+    codConsulta INTEGER NOT NULL,
+    desNombreArchivo TEXT NOT NULL,
+    desRutaArchivo TEXT NOT NULL,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codConsulta) REFERENCES lic_consultas(codConsulta) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lic_archivosrespuestaconsulta (
+    codArchivoRespuesta INTEGER PRIMARY KEY,
+    codConsulta INTEGER NOT NULL,
+    desNombreArchivo TEXT NOT NULL,
+    desRutaArchivo TEXT NOT NULL,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codConsulta) REFERENCES lic_consultas(codConsulta) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lic_documentospresupuesto (
+    codDocumentoPresupuesto INTEGER PRIMARY KEY,
+    codLicitacion INTEGER NOT NULL,
+    desTitulo TEXT NOT NULL,
+    desNombreArchivo TEXT,
+    desRutaArchivo TEXT,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codLicitacion) REFERENCES lic_licitacion(codLicitacion) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lic_documentospropuestaeconomica (
+    codDocumentoPropuestaEco INTEGER PRIMARY KEY,
+    codLicitacion INTEGER NOT NULL,
+    desTitulo TEXT NOT NULL,
+    desNombreArchivo TEXT,
+    desRutaArchivo TEXT,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codLicitacion) REFERENCES lic_licitacion(codLicitacion) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lic_documentoscomparativos (
+    codDocComparativo INTEGER PRIMARY KEY,
+    codLicitacion INTEGER NOT NULL,
+    codFasePropuestaxLicitacion INTEGER,
+    desTitulo TEXT NOT NULL,
+    desNombreArchivo TEXT,
+    desRutaArchivo TEXT,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codLicitacion) REFERENCES lic_licitacion(codLicitacion) ON DELETE CASCADE,
+    FOREIGN KEY (codFasePropuestaxLicitacion) REFERENCES lic_fasespropuestaxlicitacion(codFasePropuestaxLicitacion) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS lic_documentorequeridoxlicitacion (
+    codDocReqxLicitacion INTEGER PRIMARY KEY,
+    codLicitacion INTEGER NOT NULL,
+    codDocumentoRequerido INTEGER,
+    codDocumentoBase INTEGER,
+    codDocumentoPropuestaEco INTEGER,
+    desNombre TEXT NOT NULL,
+    desFormato TEXT,
+    listMimeType TEXT,
+    flgObligatorio INTEGER DEFAULT 0,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codLicitacion) REFERENCES lic_licitacion(codLicitacion) ON DELETE CASCADE,
+    FOREIGN KEY (codDocumentoRequerido) REFERENCES lic_documentosrequeridos(codDocumentoRequerido) ON DELETE SET NULL,
+    FOREIGN KEY (codDocumentoBase) REFERENCES lic_documentos(codDocumento) ON DELETE SET NULL,
+    FOREIGN KEY (codDocumentoPropuestaEco) REFERENCES lic_documentospropuestaeconomica(codDocumentoPropuestaEco) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS lic_propuestas (
+    codPropuesta INTEGER PRIMARY KEY,
+    codLicitacion INTEGER NOT NULL,
+    codPostulante INTEGER NOT NULL,
+    codEtapaxLicitacion INTEGER,
+    codEstadoPropuesta INTEGER NOT NULL DEFAULT 1,
+    desPropuesta TEXT,
+    mtoOferta REAL,
+    codMoneda INTEGER,
+    desDescripcion TEXT,
+    dayFechaEnvio TEXT,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    codFasePropuestaxLicitacion INTEGER,
+    codEstadoxFase INTEGER DEFAULT 1,
+    flgRevisado INTEGER NOT NULL DEFAULT 0,
+    propuesta_extra_json TEXT,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codLicitacion) REFERENCES lic_licitacion(codLicitacion) ON DELETE CASCADE,
+    FOREIGN KEY (codPostulante) REFERENCES lic_postulantes(codPostulante) ON DELETE CASCADE,
+    FOREIGN KEY (codEtapaxLicitacion) REFERENCES lic_etapasxlicitacion(codEtapaxLicitacion) ON DELETE SET NULL,
+    FOREIGN KEY (codFasePropuestaxLicitacion) REFERENCES lic_fasespropuestaxlicitacion(codFasePropuestaxLicitacion) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS lic_propuestaarchivos (
+    codArchivoPropuesta INTEGER PRIMARY KEY,
+    codPropuesta INTEGER NOT NULL,
+    desNombreArchivo TEXT NOT NULL,
+    desRutaArchivo TEXT NOT NULL,
+    codDocReqxLicitacion INTEGER,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codPropuesta) REFERENCES lic_propuestas(codPropuesta) ON DELETE CASCADE,
+    FOREIGN KEY (codDocReqxLicitacion) REFERENCES lic_documentorequeridoxlicitacion(codDocReqxLicitacion) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS lic_adjudicaciones (
+    codAdjudicacion INTEGER PRIMARY KEY,
+    codLicitacion INTEGER NOT NULL,
+    codPostulante INTEGER NOT NULL,
+    codPropuesta INTEGER NOT NULL,
+    desSustentoAdjudicacion TEXT,
+    mtoAdjudicado REAL,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codLicitacion) REFERENCES lic_licitacion(codLicitacion) ON DELETE CASCADE,
+    FOREIGN KEY (codPostulante) REFERENCES lic_postulantes(codPostulante) ON DELETE CASCADE,
+    FOREIGN KEY (codPropuesta) REFERENCES lic_propuestas(codPropuesta) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lic_rolesxintegrantexlicitacion (
+    codRolLicitacion INTEGER NOT NULL,
+    codLicitacion INTEGER NOT NULL,
+    codProyecto INTEGER NOT NULL,
+    codProyIntegrante INTEGER NOT NULL,
+    codControlLicitacion INTEGER NOT NULL,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    flgAutoaprobarRespuestas INTEGER DEFAULT 0,
+    integrante_extra_json TEXT,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (codRolLicitacion, codLicitacion, codControlLicitacion, codProyIntegrante),
+    FOREIGN KEY (codRolLicitacion) REFERENCES lic_roles(codRolLicitacion) ON DELETE CASCADE,
+    FOREIGN KEY (codLicitacion) REFERENCES lic_licitacion(codLicitacion) ON DELETE CASCADE,
+    FOREIGN KEY (codProyecto, codProyIntegrante, codControlLicitacion) REFERENCES lic_integrantes(codProyecto, codProyIntegrante, codControlLicitacion) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lic_saneadospropuestaeconomica (
+    codSaneadoPropuestaEconomica INTEGER PRIMARY KEY,
+    codPropuesta INTEGER NOT NULL,
+    codArchivoPropuesta INTEGER NOT NULL,
+    codLicitacion INTEGER NOT NULL,
+    desTitulo TEXT NOT NULL,
+    desNombreArchivo TEXT,
+    desRutaArchivo TEXT,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codPropuesta) REFERENCES lic_propuestas(codPropuesta) ON DELETE CASCADE,
+    FOREIGN KEY (codArchivoPropuesta) REFERENCES lic_propuestaarchivos(codArchivoPropuesta) ON DELETE CASCADE,
+    FOREIGN KEY (codLicitacion) REFERENCES lic_licitacion(codLicitacion) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lic_propuestacomentarios (
+    codComentario INTEGER PRIMARY KEY,
+    codPropuesta INTEGER NOT NULL,
+    codArchivoPropuesta INTEGER,
+    desObservacion TEXT NOT NULL,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codPropuesta) REFERENCES lic_propuestas(codPropuesta) ON DELETE CASCADE,
+    FOREIGN KEY (codArchivoPropuesta) REFERENCES lic_propuestaarchivos(codArchivoPropuesta) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS lic_comentarioarchivos (
+    codArchivo INTEGER PRIMARY KEY,
+    codComentario INTEGER NOT NULL,
+    desNombreArchivo TEXT,
+    desRutaArchivo TEXT,
+    codEstado INTEGER DEFAULT 1,
+    dayFechaCreacion TEXT,
+    dayFechaModificacion TEXT,
+    codUsuarioCreacion INTEGER,
+    codUsuarioModificacion INTEGER,
+    updated_at TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (codComentario) REFERENCES lic_propuestacomentarios(codComentario) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_lic_categoriasxempresa_empresa
+    ON lic_categoriasxempresa(cod_Empresa);
+
+CREATE INDEX IF NOT EXISTS idx_lic_controllicitacion_proyecto
+    ON lic_controllicitacion(codProyecto);
+
+CREATE INDEX IF NOT EXISTS idx_lic_integrantes_control
+    ON lic_integrantes(codControlLicitacion, codProyecto);
+
+CREATE INDEX IF NOT EXISTS idx_lic_licitacion_proyecto_estado
+    ON lic_licitacion(codProyecto, codEstadoLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_licitacion_control
+    ON lic_licitacion(codControlLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_etapas_licitacion
+    ON lic_etapasxlicitacion(codLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_fasesxlicitacion_etapa
+    ON lic_fasespropuestaxlicitacion(codEtapaxLicitacion, numOrden);
+
+CREATE INDEX IF NOT EXISTS idx_lic_documentos_licitacion
+    ON lic_documentos(codLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_postulantes_licitacion
+    ON lic_postulantes(codLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_postulantes_historico
+    ON lic_postulantes(codPostulanteHistorico);
+
+CREATE INDEX IF NOT EXISTS idx_lic_consultas_licitacion
+    ON lic_consultas(codLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_consultas_postulante
+    ON lic_consultas(codPostulante);
+
+CREATE INDEX IF NOT EXISTS idx_lic_consultasarchivos_consulta
+    ON lic_consultasarchivos(codConsulta);
+
+CREATE INDEX IF NOT EXISTS idx_lic_archivosrespuesta_consulta
+    ON lic_archivosrespuestaconsulta(codConsulta);
+
+CREATE INDEX IF NOT EXISTS idx_lic_docpresupuesto_licitacion
+    ON lic_documentospresupuesto(codLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_docpropuestaeconomica_licitacion
+    ON lic_documentospropuestaeconomica(codLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_doccomparativos_licitacion
+    ON lic_documentoscomparativos(codLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_docrequeridosxlicitacion_licitacion
+    ON lic_documentorequeridoxlicitacion(codLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_propuestas_licitacion
+    ON lic_propuestas(codLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_propuestas_postulante
+    ON lic_propuestas(codPostulante);
+
+CREATE INDEX IF NOT EXISTS idx_lic_propuestas_fase
+    ON lic_propuestas(codFasePropuestaxLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_propuestaarchivos_propuesta
+    ON lic_propuestaarchivos(codPropuesta);
+
+CREATE INDEX IF NOT EXISTS idx_lic_propuestaarchivos_docrequerido
+    ON lic_propuestaarchivos(codDocReqxLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_adjudicaciones_licitacion
+    ON lic_adjudicaciones(codLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_rolesxintegrantes_licitacion
+    ON lic_rolesxintegrantexlicitacion(codLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_rolesxintegrantes_integrante
+    ON lic_rolesxintegrantexlicitacion(codProyecto, codProyIntegrante, codControlLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_saneados_propuesta
+    ON lic_saneadospropuestaeconomica(codPropuesta);
+
+CREATE INDEX IF NOT EXISTS idx_lic_saneados_licitacion
+    ON lic_saneadospropuestaeconomica(codLicitacion);
+
+CREATE INDEX IF NOT EXISTS idx_lic_comentarios_propuesta
+    ON lic_propuestacomentarios(codPropuesta);
+
+CREATE INDEX IF NOT EXISTS idx_lic_comentarios_archivo
+    ON lic_propuestacomentarios(codArchivoPropuesta);
+
+CREATE INDEX IF NOT EXISTS idx_lic_comentarioarchivos_comentario
+    ON lic_comentarioarchivos(codComentario);
